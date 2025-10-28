@@ -1,0 +1,36 @@
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, count, avg, when
+from pyspark.sql.types import IntegerType, DoubleType
+
+spark = SparkSession.builder.appName("PatientsBatchProcessing").getOrCreate()
+spark.sparkContext.setLogLevel("WARN")
+
+input_path = "data/patients.csv"
+output_path = "output/patients_parquet"
+
+df = spark.read.option("header", True).option("inferSchema", True).csv(input_path)
+
+print("=== Esquema del dataset ===")
+df.printSchema()
+
+print("=== Primeras filas ===")
+df.show(5, truncate=False)
+
+df = df.dropna(how="all")
+
+for c in df.columns:
+    if "id" in c.lower() or "age" in c.lower():
+        df = df.withColumn(c, col(c).cast(IntegerType()))
+    if "weight" in c.lower() or "height" in c.lower():
+        df = df.withColumn(c, col(c).cast(DoubleType()))
+
+print("=== Total de registros ===", df.count())
+df.select([count(when(col(c).isNull(), c)).alias(c) for c in df.columns]).show()
+
+if "age" in df.columns:
+    df.select(avg("age").alias("Promedio de edad")).show()
+
+df.write.mode("overwrite").parquet(output_path)
+print(f"✅ Datos procesados guardados en: {output_path}")
+
+spark.stop()

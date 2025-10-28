@@ -1,0 +1,17 @@
+patients-spark-project/
+│
+├── data/
+│   └── patients.csv
+│
+├── kafka/
+│   ├── kafka_producer_patients.py
+│   └── streaming_consumer_patients.py
+│
+├── spark/
+│   └── batch_patients.py
+│
+├── output/
+│   └── (archivos parquet generados)
+│
+├── README.md
+└── architecture.png
